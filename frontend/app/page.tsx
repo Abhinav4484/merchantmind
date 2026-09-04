@@ -1,96 +1,30 @@
 "use client";
+import { useState } from "react";
+import { defaultPolicy, formatRupees, getOffer, getRecommendations } from "@/lib/recommendationEngine";
+import type { BuyerIntent, IntelligenceMode, MerchantPolicy, PolicyResult, Recommendation } from "@/types";
+
+const scenarios = [{ title: "🎬 Movie Lover", query: "I need headphones for movies under ₹8,000" }, { title: "📸 Photography Enthusiast", query: "I need a smartphone with an excellent camera under ₹30,000" }, { title: "💻 Student Developer", query: "I need a laptop for coding and college under ₹70,000" }, { title: "🎮 Competitive Gamer", query: "I need headphones for gaming under ₹6,500" }, { title: "🏃 Runner", query: "I need comfortable running shoes under ₹6,000" }];
+const stages = ["Buyer request received", "Intent detected", "Budget analyzed", "Merchant catalogue searched", "Products scored", "Merchant policies applied", "Smart offer evaluated", "Recommendation delivered"];
 export default function Home() {
-  return (
-    <main className="min-h-screen bg-[#09090b] text-white">
-      {/* Navigation */}
-      <nav className="flex items-center justify-between border-b border-white/10 px-8 py-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 font-bold">
-            M
-          </div>
-
-          <div>
-            <h1 className="text-xl font-bold">MerchantMind</h1>
-            <p className="text-xs text-zinc-400">
-              AI Commerce Intelligence
-            </p>
-          </div>
-        </div>
-
-        <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-400">
-          ● Agent Online
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <section className="mx-auto max-w-7xl px-8 py-16">
-        <div className="mb-12 max-w-3xl">
-          <p className="mb-4 text-sm font-semibold tracking-widest text-violet-400">
-            MERCHANT AI COMMAND CENTER
-          </p>
-
-          <h2 className="text-5xl font-bold tracking-tight">
-            Your merchant has a new brain.
-          </h2>
-
-          <p className="mt-6 text-lg leading-8 text-zinc-400">
-            MerchantMind understands buyers, finds the right products,
-            creates intelligent offers, and helps merchants grow —
-            while staying within merchant-defined rules.
-          </p>
-        </div>
-
-        {/* Dashboard Cards */}
-        <div className="grid gap-6 md:grid-cols-3">
-          
-          <div className="rounded-2xl border border-white/10 bg-zinc-900 p-6">
-            <p className="text-sm text-zinc-400">AI Buyers Today</p>
-            <h3 className="mt-3 text-4xl font-bold">24</h3>
-            <p className="mt-2 text-sm text-emerald-400">
-              ↑ 18% from yesterday
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-zinc-900 p-6">
-            <p className="text-sm text-zinc-400">Revenue Opportunities</p>
-            <h3 className="mt-3 text-4xl font-bold">₹48,500</h3>
-            <p className="mt-2 text-sm text-violet-400">
-              AI recommendations active
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-zinc-900 p-6">
-            <p className="text-sm text-zinc-400">Policy Compliance</p>
-            <h3 className="mt-3 text-4xl font-bold">100%</h3>
-            <p className="mt-2 text-sm text-emerald-400">
-              All decisions controlled
-            </p>
-          </div>
-
-        </div>
-
-        {/* AI Agent Section */}
-        <div className="mt-8 rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 to-transparent p-8">
-          <p className="text-sm font-semibold text-violet-400">
-            LIVE AI AGENT
-          </p>
-
-          <h3 className="mt-3 text-2xl font-bold">
-            What is your buyer looking for?
-          </h3>
-
-          <div className="mt-6 flex gap-3">
-            <input
-              className="flex-1 rounded-xl border border-white/10 bg-black px-5 py-4 text-white outline-none placeholder:text-zinc-600 focus:border-violet-500"
-              placeholder="Example: I need headphones for movies under ₹8,000..."
-            />
-
-            <button className="rounded-xl bg-violet-600 px-6 py-4 font-semibold transition hover:bg-violet-500">
-              Ask MerchantMind →
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
+  const [query, setQuery] = useState(""); const [intent, setIntent] = useState<BuyerIntent | null>(null); const [mode, setMode] = useState<IntelligenceMode>("local"); const [result, setResult] = useState<PolicyResult | null>(null); const [policy, setPolicy] = useState<MerchantPolicy>(defaultPolicy); const [loading, setLoading] = useState(false); const [error, setError] = useState(""); const [selected, setSelected] = useState<Recommendation | null>(null);
+  async function run(nextQuery = query) { if (!nextQuery.trim()) { setError("Tell MerchantMind what your buyer needs."); return; } setLoading(true); setError(""); setSelected(null); try { const response = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: nextQuery }) }); const data: unknown = await response.json(); if (!response.ok || typeof data !== "object" || data === null || !("intent" in data)) throw new Error("Analysis unavailable"); const safe = data as { intent: BuyerIntent; mode: IntelligenceMode }; setIntent(safe.intent); setMode(safe.mode); setResult(getRecommendations(safe.intent, policy)); } catch { setError("Analysis was unavailable. Please try again."); } finally { window.setTimeout(() => setLoading(false), 650); } }
+  function updatePolicy<K extends keyof MerchantPolicy>(key: K, value: MerchantPolicy[K]) { const next = { ...policy, [key]: value }; setPolicy(next); if (intent) setResult(getRecommendations(intent, next)); }
+  const top = result?.eligible[0]; const offer = top ? getOffer(top, policy) : null;
+  return <main className="min-h-screen bg-[#09090f] text-white"><nav className="border-b border-white/10"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6"><div><h1 className="text-xl font-bold text-violet-200">✦ MerchantMind</h1><p className="text-xs text-zinc-400">AI Commerce Intelligence</p></div><div className="flex gap-2 text-xs"><span className="rounded-full bg-emerald-500/10 px-3 py-2 text-emerald-300">● Agent Online</span><span className="rounded-full bg-violet-500/10 px-3 py-2 text-violet-200">{mode === "gemini" ? "✦ Gemini Intelligence" : "🤖 Local Intelligence"}</span></div></div></nav>
+  <section className="mx-auto max-w-7xl space-y-7 px-4 py-10 sm:px-6"><header><p className="text-xs font-bold tracking-[.2em] text-violet-400">MERCHANT AI COMMAND CENTER</p><h2 className="mt-3 text-3xl font-bold sm:text-5xl">AI understands the buyer. <span className="text-violet-400">You remain in control.</span></h2></header>
+  <div className="grid gap-4 sm:grid-cols-3"><Metric title="AI Buyers Today" value="24" detail="↑ 18% from yesterday" /><Metric title="Revenue Opportunities" value="₹48,500" detail="AI recommendations active" /><Metric title="Policy Compliance" value="100%" detail="All decisions controlled" /></div>
+  <section className="rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-500/15 to-[#11111b] p-5 sm:p-7"><p className="text-xs font-bold tracking-widest text-violet-300">LIVE AI BUYER AGENT</p><h3 className="mt-2 text-2xl font-bold">What is your buyer looking for?</h3><label className="sr-only" htmlFor="buyer-query">Buyer request</label><div className="mt-5 flex flex-col gap-3 sm:flex-row"><input id="buyer-query" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !loading && run()} placeholder="Example: I need headphones for movies under ₹8,000" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/50 px-4 py-4 outline-none focus:border-violet-400" /><button onClick={() => run()} disabled={loading} className="rounded-xl bg-violet-600 px-6 py-4 font-bold disabled:opacity-60">{loading ? "MerchantMind is thinking..." : "Ask MerchantMind →"}</button></div>{error && <p className="mt-3 text-sm text-rose-300">{error}</p>}<div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{scenarios.map((s) => <button key={s.title} onClick={() => { setQuery(s.query); run(s.query); }} className="rounded-xl border border-white/10 bg-white/5 p-3 text-left text-sm hover:border-violet-400"><b>{s.title}</b><span className="mt-1 block text-xs text-zinc-400">{s.query}</span></button>)}</div></section>
+  {loading && <section className="rounded-2xl border border-violet-400/20 bg-violet-400/5 p-5"><p className="animate-pulse text-violet-200">🤖 Understanding buyer intent...</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{stages.map((stage) => <p key={stage} className="text-sm text-zinc-400">• {stage}</p>)}</div></section>}
+  {intent && !loading && <div className="grid gap-7 lg:grid-cols-3"><div className="space-y-7 lg:col-span-2"><section className="rounded-3xl border border-white/10 bg-[#11111b] p-6"><p className="text-xs font-bold tracking-widest text-violet-300">BUYER INTELLIGENCE</p><div className="mt-5 grid gap-3 sm:grid-cols-2"><Info title="Product category" value={intent.productLabel} /><Info title="Purpose" value={intent.purpose} /><Info title="Budget" value={intent.budget ? formatRupees(intent.budget) : "Not specified"} /><Info title="Confidence" value={String(intent.confidence) + "%"} /></div><p className="mt-4 text-sm text-zinc-400">Important features: <span className="text-zinc-100">{intent.preferences.join(" • ")}</span></p></section>
+  <section><div className="flex items-end justify-between"><div><p className="text-xs font-bold tracking-widest text-violet-300">DETERMINISTIC PRODUCT MATCHING</p><h3 className="mt-1 text-2xl font-bold">Eligible recommendations</h3></div><p className="text-xs text-zinc-500">Sample pricing</p></div>{result && result.eligible.length > 0 ? <div className="mt-4 grid gap-4 md:grid-cols-3">{result.eligible.map((product, i) => <article key={product.id} className="rounded-2xl border border-white/10 bg-[#11111b] p-5"><p className="text-xs font-bold text-violet-300">{["🥇 BEST MATCH", "🥈 GREAT CHOICE", "🥉 BEST VALUE"][i]}</p><h4 className="mt-4 text-lg font-bold">{product.name}</h4><p className="mt-2 text-sm text-zinc-400">{product.description}</p><div className="mt-4 flex justify-between"><b>{formatRupees(product.price)}</b><span className="text-emerald-300">{product.matchScore}% Match</span></div><p className="mt-3 text-xs text-zinc-400">{product.features.slice(0, 3).join(" • ")}</p><button onClick={() => setSelected(product)} className="mt-4 text-sm font-semibold text-violet-300">View Why →</button></article>)}</div> : <div className="mt-4 rounded-xl border border-amber-400/20 bg-amber-400/5 p-5 text-amber-100">No perfect match found. Try increasing the budget or changing the category.</div>}</section>
+  {selected && <section className="rounded-3xl border border-violet-400/25 bg-violet-500/10 p-6"><p className="text-xs font-bold tracking-widest text-violet-300">WHY MERCHANTMIND CHOSE THIS</p><h3 className="mt-2 text-xl font-bold">{selected.name}</h3>{Object.entries(selected.breakdown).map(([label, value]) => <div key={label} className="mt-4"><div className="mb-1 flex justify-between text-sm"><span className="capitalize">{label} compatibility</span><span>{value}%</span></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-violet-400" style={{ width: value + "%" }} /></div></div>)}<p className="mt-5 text-sm text-zinc-300">Selected through catalogue facts, score breakdown, and merchant policy validation.</p></section>}</div>
+  <aside className="space-y-5"><section className="rounded-3xl border border-white/10 bg-[#11111b] p-5"><p className="text-xs font-bold tracking-widest text-violet-300">MERCHANT CONTROL CENTER</p><Control label="Minimum profit margin" value={policy.minimumMargin} suffix="%" onChange={(value) => updatePolicy("minimumMargin", value)} /><Control label="Maximum discount" value={policy.maximumDiscount} suffix="%" onChange={(value) => updatePolicy("maximumDiscount", value)} /><Toggle label="Only available products" active={policy.onlyAvailable} onChange={(value) => updatePolicy("onlyAvailable", value)} /><Toggle label="Budget protection" active={policy.budgetProtection} onChange={(value) => updatePolicy("budgetProtection", value)} /><label className="mt-4 block text-sm">Policy strictness<select value={policy.strictness} onChange={(e) => updatePolicy("strictness", e.target.value as MerchantPolicy["strictness"])} className="mt-2 w-full rounded-lg border border-white/10 bg-black p-2"><option value="flexible">Flexible</option><option value="balanced">Balanced</option><option value="strict">Strict</option></select></label></section>
+  <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5"><p className="text-xs font-bold tracking-widest text-emerald-300">🛡 POLICY COMPLIANCE</p><p className="mt-3 text-lg font-bold">100% POLICY COMPLIANT</p><p className="mt-3 text-sm">✓ Budget rule respected<br />✓ Availability verified<br />✓ Merchant margin protected<br />✓ Discount rules respected</p>{result?.excluded.length ? <div className="mt-4 border-t border-white/10 pt-3 text-xs text-zinc-300"><b>EXCLUDED PRODUCTS</b>{result.excluded.map(({ product, reason }) => <p key={product.id} className="mt-2">✕ {product.name}: {reason}</p>)}</div> : null}</section>
+  {offer && <section className="rounded-3xl border border-violet-400/20 bg-[#11111b] p-5"><p className="text-xs font-bold tracking-widest text-violet-300">✦ SMART OFFER OPPORTUNITY</p><p className="mt-3 font-bold">{offer.approved ? "Recommended Discount: " + offer.discount + "%" : "NO DISCOUNT RECOMMENDED"}</p><p className="mt-2 text-sm text-zinc-300">Original {formatRupees(top!.price)} → Final {formatRupees(offer.finalPrice)}</p><p className="mt-2 text-xs text-zinc-400">{offer.reason}</p></section>}</aside></div>}
+  {intent && !loading && <section className="rounded-3xl border border-white/10 bg-[#11111b] p-5"><p className="text-xs font-bold tracking-widest text-violet-300">🤖 AGENT ACTIVITY</p><div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{stages.map((stage) => <p key={stage} className="text-sm text-emerald-300">✓ {stage}</p>)}</div></section>}
+  </section></main>;
 }
+function Metric({ title, value, detail }: { title: string; value: string; detail: string }) { return <div className="rounded-2xl border border-white/10 bg-[#11111b] p-5"><p className="text-sm text-zinc-400">{title}</p><p className="mt-2 text-3xl font-bold">{value}</p><p className="mt-2 text-xs text-emerald-300">{detail}</p></div>; }
+function Info({ title, value }: { title: string; value: string }) { return <div className="rounded-xl bg-white/5 p-3"><p className="text-xs text-zinc-500">{title}</p><p className="mt-1 font-semibold">{value}</p></div>; }
+function Control({ label, value, suffix, onChange }: { label: string; value: number; suffix: string; onChange: (value: number) => void }) { return <label className="mt-4 block text-sm">{label}<span className="float-right text-violet-300">{value}{suffix}</span><input aria-label={label} type="range" min="0" max="30" value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full" /></label>; }
+function Toggle({ label, active, onChange }: { label: string; active: boolean; onChange: (value: boolean) => void }) { return <label className="mt-4 flex cursor-pointer items-center justify-between text-sm">{label}<input aria-label={label} type="checkbox" checked={active} onChange={(e) => onChange(e.target.checked)} /></label>; }

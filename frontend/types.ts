@@ -1,0 +1,11 @@
+export type Category = "headphones" | "smartphone" | "laptop" | "shoes";
+export type IntelligenceMode = "gemini" | "local";
+export type Strictness = "flexible" | "balanced" | "strict";
+export type Product = { id: string; name: string; category: Category; price: number; purposes: string[]; features: string[]; rating: number; description: string; availability: boolean; merchantMargin: number };
+export type BuyerIntent = { category: Category | null; productLabel: string; purpose: string; budget: number | null; preferences: string[]; confidence: number; rawQuery: string };
+export type MerchantPolicy = { minimumMargin: number; maximumDiscount: number; onlyAvailable: boolean; budgetProtection: boolean; strictness: Strictness };
+export type ScoreBreakdown = { budget: number; purpose: number; features: number; quality: number; merchantValue: number };
+export type Recommendation = Product & { matchScore: number; matchedFeatures: string[]; breakdown: ScoreBreakdown };
+export type ExcludedProduct = { product: Product; reason: string };
+export type PolicyResult = { eligible: Recommendation[]; excluded: ExcludedProduct[] };
+export type OfferRecommendation = { discount: number; finalPrice: number; approved: boolean; reason: string };
